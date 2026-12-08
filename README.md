@@ -12,6 +12,8 @@ comparisons and logic, and the functions `length`, `count`, `match`,
 JSONPath Compliance Test Suite passes. Results come as values, as JSON
 Pointers for the `json` writers, or as normalized paths.
 
+This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+
 **[Documentation](https://deckyard.github.io/deck-jsonpath/)**
 
 ## Install
