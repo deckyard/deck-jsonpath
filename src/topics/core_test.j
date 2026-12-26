@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # jsonpath - white-box tests for the core topic, and the compliance suite
 # runner. Spliced into jsonpath_test.j via include.
@@ -122,7 +122,8 @@ func testPointerTokens() {
 func testNormalNames() {
     testing.assertEqual(normalName("it's"), "it\\'s");
     testing.assertEqual(normalName("a\\b"), "a\\\\b");
-    def controls as string init "\n\t" + convert.fromCodepoint(8) + convert.fromCodepoint(12) + "\r";
+    def controls as string init "\n\t" + convert.fromCodepoint(8) + convert.fromCodepoint(12) +
+        "\r";
     testing.assertEqual(normalName($controls), "\\n\\t\\b\\f\\r");
     testing.assertEqual(
         normalName(convert.fromCodepoint(1) + convert.fromCodepoint(31)),

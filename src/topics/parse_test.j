@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # jsonpath - white-box tests for the parse topic. Spliced into jsonpath_test.j
 # via include.
@@ -59,7 +59,8 @@ func testParseErrorsSayWhere() {
     testing.assertTrue(strings.contains(whyNot("$[?1]"), "a literal is not a test"));
     testing.assertTrue(strings.contains(whyNot("$[?@.a && true]"), "a literal is not a test"));
     testing.assertTrue(strings.contains(whyNot("$['\\x']"), "unknown escape"));
-    testing.assertTrue(strings.contains(whyNot("$['\\uD800']"), "a high surrogate needs a low one"));
+    testing.assertTrue(
+        strings.contains(whyNot("$['\\uD800']"), "a high surrogate needs a low one"));
     testing.assertTrue(strings.contains(whyNot("$['a"), "unterminated string"));
     testing.assertTrue(strings.contains(whyNot("$[?@.a == 1e999]"), "number out of range"));
 }
@@ -132,7 +133,8 @@ func testDeepNestingIsRefusedEarly() {
 func testMessagesQuoteTheQueryReadably() {
     testing.assertEqual(
         whyNot("$[?@.a <]"),
-        'jsonpath: expected a query, a literal or a function, found "]" at position 8 of "$[?@.a <]"');
+        'jsonpath: expected a query, a literal or a function, found "]" at position 8 of ' +
+            '"$[?@.a <]"');
     testing.assertEqual(quoted("a<b>&\"\n"), "\"a<b>&\\\"\\n\"");
 }
 

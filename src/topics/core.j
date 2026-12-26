@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # jsonpath - the shared types, errors and path escaping. Spliced into
 # jsonpath.j via include.
@@ -38,6 +38,9 @@ def const KTEST as int init 11;
 def const KCMP as int init 12;
 def const KLITERAL as int init 13;
 def const KFUNC as int init 14;
+
+# The largest finite float.
+def const MAX_FLOAT as float init 1.7976931348623157e308;
 
 # How many code points of a query an error message quotes.
 def const EXCERPT as int init 64;

@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # jsonpath - white-box tests for the evaluate topic. Spliced into jsonpath_test.j
 # via include.
 
 def const STORE as string init '{"store":{"book":[' +
-    '{"category":"reference","author":"Nigel Rees","title":"Sayings of the Century","price":8.95},' +
+    '{"category":"reference","author":"Nigel Rees","title":"Sayings of the Century",' +
+    '"price":8.95},' +
     '{"category":"fiction","author":"Evelyn Waugh","title":"Sword of Honour","price":12.99},' +
-    '{"category":"fiction","author":"Herman Melville","title":"Moby Dick","isbn":"0-553-21311-3","price":8.99},' +
+    '{"category":"fiction","author":"Herman Melville","title":"Moby Dick","isbn":"0-553-21311-3",' +
+    '"price":8.99},' +
     '{"category":"fiction","author":"J. R. R. Tolkien","title":"The Lord of the Rings",' +
     '"isbn":"0-395-19395-8","price":22.99}],' + '"bicycle":{"color":"red","price":399}}}';
 
@@ -136,7 +138,8 @@ func testDeepDocumentsWalkWithoutRecursion() {
 }
 
 func testSingularQueriesRespectTypes() {
-    def doc as json.Value init json.decode('[{"a":{"0":"key"},"b":["el"]},{"a":["el"],"b":{"0":"key"}}]');
+    def doc as json.Value init json.decode('[{"a":{"0":"key"},"b":["el"]},{"a":["el"],' +
+        '"b":{"0":"key"}}]');
     testing.assertEqual(paths($doc, "$[?@.a[0]]"), ["/1"]);
     testing.assertEqual(len(query($doc, "$[?@.a['0'] == 'key']")), 1);
     testing.assertEqual(len(query($doc, "$[?@.b[-1] == 'el']")), 1);
@@ -213,13 +216,11 @@ func testWorkIsCountedPerFind() {
     # Filter subqueries count too: 2 tests, then 2 elements per subquery.
     testing.assertEqual(limited($grid, "$[?@[*]]", 6), "");
     testing.assertTrue(strings.contains(limited($grid, "$[?@[*]]", 5), "more than 5 nodes"));
-    def chain as json.Value init json.decode(strings.replicate("[", 60) + strings.replicate(
-        "]",
-        60));
+    def chain as json.Value init json.decode(strings.replicate("[", 60) +
+        strings.replicate("]", 60));
     testing.assertTrue(strings.contains(limited($chain, "$..[?@..[?@..*]]", 5000), "more than"));
-    def short as json.Value init json.decode(strings.replicate("[", 20) + strings.replicate(
-        "]",
-        20));
+    def short as json.Value init json.decode(strings.replicate("[", 20) +
+        strings.replicate("]", 20));
     testing.assertEqual(len(query($short, "$..[?@..[?@..*]]")), 17);
 }
 
@@ -273,7 +274,8 @@ func testTrackBuildsOnlyWhatIsAsked() {
 }
 
 func testDocumentPatternsAreTranslatedOncePerRun() {
-    def doc as json.Value init json.decode('[{"s":"ab","p":"a."},{"s":"xy","p":"a."},{"s":"c","p":"c"}]');
+    def doc as json.Value init json.decode('[{"s":"ab","p":"a."},{"s":"xy","p":"a."},{"s":"c",' +
+        '"p":"c"}]');
     def w as Work init run($doc, compile("$[?match(@.s, @.p)]"), 0);
     testing.assertEqual($w.n - $w.from, 2);
     testing.assertEqual(len($w.rx), 2);
@@ -332,4 +334,24 @@ func testLiteralPatternsAreTranslatedOnce() {
     testing.assertEqual(
         texts(query(json.decode('["ab","a\\nb","b"]'), "$[?match(@, 'a.')]")),
         ["ab"]);
+}
+
+func testIntegersOfAnySizeCompare() {
+    def doc as json.Value init json.decode(
+        "[18446744073709551617, 1, -18446744073709551617, 9007199254740993]");
+    for (def c in [
+        ["$[?@ == 18446744073709551617]", "/0"],
+        ["$[?@ > 5]", "/0 /3"],
+        ["$[?@ < 18446744073709551617]", "/1 /2 /3"],
+        ["$[?@ < -18446744073709551616]", "/2"],
+        ["$[?@ < 0.5]", "/2"],
+        ["$[?@ >= 9007199254740993.0]", "/0 /3"],
+        ["$[?@ == 9007199254740992.0]", "/3"]
+    ]) {
+        testing.assertEqual(strings.join(paths($doc, $c[0]), " "), $c[1]);
+    }
+    def huge as json.Value init json.decode(
+        "[1" + strings.replicate("0", 400) + ", -1" + strings.replicate("0", 400) + "]");
+    testing.assertEqual(paths($huge, "$[?@ > 1.5]"), ["/0"]);
+    testing.assertEqual(paths($huge, "$[?@ < 1.5]"), ["/1"]);
 }

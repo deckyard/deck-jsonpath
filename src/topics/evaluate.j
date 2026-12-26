@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # jsonpath - evaluation (RFC 9535 sections 2.3 to 2.5) and the public
 # functions. Spliced into jsonpath.j via include.
@@ -63,7 +63,7 @@ def struct Work {
  * @example
  *   def cheap as jsonpath.Path init jsonpath.compile("$..book[?@.price < 10]");
  */
-export func compile(path as string) {
+export func compile(path as string) as Path {
     try {
         return parse($path);
     } catch (e) {
@@ -87,7 +87,7 @@ export func compile(path as string) {
  * @param path {string} the query
  * @return {bool} true when `compile` accepts it
  */
-export func isValid(path as string) {
+export func isValid(path as string) as bool {
     try {
         compile($path);
     } catch (e) {
@@ -108,7 +108,7 @@ export func isValid(path as string) {
  *   `search` pattern from the document is valid I-Regexp that RE2 cannot
  *   compile, or when `path` does not come from `compile`
  */
-export func find(doc as json.Value, path as Path) {
+export func find(doc as json.Value, path as Path) as list of Match {
     def w as Work init run($doc, $path, TRACK_POINTER | TRACK_PATH);
     def out as list of Match init [];
     def i as int init $w.from;
@@ -129,7 +129,7 @@ export func find(doc as json.Value, path as Path) {
  *   is valid I-Regexp that RE2 cannot compile; kind `"limit"` when it needs
  *   more than `MAX_NODES` nodes of work
  */
-export func query(doc as json.Value, path as string) {
+export func query(doc as json.Value, path as string) as list of json.Value {
     def w as Work init run($doc, compile($path), 0);
     def out as list of json.Value init [];
     def i as int init $w.from;
@@ -151,7 +151,7 @@ export func query(doc as json.Value, path as string) {
  *   is valid I-Regexp that RE2 cannot compile; kind `"limit"` when it needs
  *   more than `MAX_NODES` nodes of work
  */
-export func paths(doc as json.Value, path as string) {
+export func paths(doc as json.Value, path as string) as list of string {
     def w as Work init run($doc, compile($path), TRACK_POINTER);
     def out as list of string init [];
     def i as int init $w.from;
@@ -172,7 +172,7 @@ export func paths(doc as json.Value, path as string) {
  *   is valid I-Regexp that RE2 cannot compile; kind `"limit"` when it needs
  *   more than `MAX_NODES` nodes of work
  */
-export func normalizedPaths(doc as json.Value, path as string) {
+export func normalizedPaths(doc as json.Value, path as string) as list of string {
     def w as Work init run($doc, compile($path), TRACK_PATH);
     def out as list of string init [];
     def i as int init $w.from;
@@ -1117,13 +1117,58 @@ func same(a as Val, b as Val) {
     if (not $a.present or not $b.present) {
         return $a.present == $b.present;
     }
-    if (isNumber($a.value) and isNumber($b.value)) {
-        if (json.typeOf($a.value) == "int" and json.typeOf($b.value) == "int") {
-            return json.asInt($a.value) == json.asInt($b.value);
-        }
-        return json.asFloat($a.value) == json.asFloat($b.value);
+    if (isNumber($a.value) and isNumber($b.value) and
+        (json.typeOf($a.value) == "float" or json.typeOf($b.value) == "float")) {
+        return floatOf($a.value) == floatOf($b.value);
     }
     return $a.value == $b.value;
+}
+
+/**
+ * A number as a float: an integer no float holds exactly becomes the
+ * nearest one, and one past the float range the largest float.
+ *
+ * @param v {json.Value} the number
+ * @return {float} its value
+ */
+func floatOf(v as json.Value) {
+    if (json.typeOf($v) != "int") {
+        return json.asFloat($v);
+    }
+    def text as string init json.encode($v);
+    try {
+        return convert.toFloat($text);
+    } catch (e) {
+        if (strings.startsWith($text, "-")) {
+            return -MAX_FLOAT;
+        }
+        return MAX_FLOAT;
+    }
+}
+
+/**
+ * Whether one integer is less than another, at any size.
+ *
+ * @param a {json.Value} an integer
+ * @param b {json.Value} an integer
+ * @return {bool} true when `a < b`
+ */
+func intBefore(a as json.Value, b as json.Value) {
+    try {
+        return json.asInt($a) < json.asInt($b);
+    } catch (e) {
+        # One is outside int64: compare the digits.
+        def x as string init json.encode($a);
+        def y as string init json.encode($b);
+        def negative as bool init strings.startsWith($x, "-");
+        if ($negative != strings.startsWith($y, "-")) {
+            return $negative;
+        }
+        if ($negative) {
+            return digitsBefore($y[1..], $x[1..]);
+        }
+        return digitsBefore($x, $y);
+    }
 }
 
 /**
@@ -1139,9 +1184,9 @@ func before(a as Val, b as Val) {
     }
     if (isNumber($a.value) and isNumber($b.value)) {
         if (json.typeOf($a.value) == "int" and json.typeOf($b.value) == "int") {
-            return json.asInt($a.value) < json.asInt($b.value);
+            return intBefore($a.value, $b.value);
         }
-        return json.asFloat($a.value) < json.asFloat($b.value);
+        return floatOf($a.value) < floatOf($b.value);
     }
     if (json.typeOf($a.value) == "string" and json.typeOf($b.value) == "string") {
         return json.asString($a.value) < json.asString($b.value);
