@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -21,7 +18,7 @@ Not in scope:
   the RFC and its compliance suite are the contract.
 - **Updates through a query.** The deck finds; the pointers it returns are
   how a caller changes the document with core's writers.
-- **`toml` and `yaml` trees.** Version 1 takes `json.Value` only. The other
+- **`toml` and `yaml` trees.** The deck takes `json.Value` only. The other
   libraries share the accessor surface, so a later version can take the
   library as a parameter.
 
@@ -60,8 +57,8 @@ Not in scope:
   cannot compile (a repeat over 1000, a program over 50,000 instructions, a
   pattern over 32 KiB) throws, at `compile` for a literal and while running
   for one from the document. A silent false hid the problem.
-- **Numbers.** Two integers compare as integers; anything involving a float
-  compares as floats.
+- **Numbers.** Two integers compare as integers, of any size; anything
+  involving a float compares as floats.
 - **Readable messages.** Parse errors name the position and quote at most 64
   code points of the query, with the escapes `json.encode` writes for `<`,
   `>` and `&` undone.
@@ -104,7 +101,7 @@ queries](untrusted.md) has the figures).
 
 ## Testing and validation
 
-- 35 tests; most coverage is the JSONPath Compliance Test Suite, vendored
+- Most coverage is the JSONPath Compliance Test Suite, vendored
   unchanged under `testdata/cts/` (BSD-2; the commit is recorded beside
   it). One test runs every case and checks the values, the normalized paths,
   and that each pointer leads back to its value.
@@ -114,26 +111,22 @@ queries](untrusted.md) has the figures).
 - `jvc` runs the overlays from a copy of `src/` without `testdata/`, where
   the suite is skipped; a separate test fails if a run from the checkout
   cannot find it.
-- Performance was compared with 0.1.0 on an 11 MB document of 100,000
-  items when the work budget went in: `paths` and `normalizedPaths` got
-  faster, simple selections and filters a few percent slower.
 
 ## Known limitations and open questions
 
 - `json.Value` only.
 - On `jennifer-tiny` a filter nests only a few levels before the parser
   reaches the interpreter's call-depth limit.
-- One node of work costs 10 to 25 microseconds, so the default budget allows
-  10 to 25 seconds of work; a whole-document `$..*` on a large file can pass
-  it. Lower `maxNodes` for untrusted queries.
+- The default work budget allows a long run; a whole-document `$..*` on a
+  large file can pass it. Lower `maxNodes` for untrusted queries.
 - A native descendant walk in core (every pointer under a node in one call)
   would speed up `..`; it is a possible core follow-up only if profiling
   shows the need.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.27.0` for `jennifer` and `jennifer-tiny`: `strings.replicate`
-  arrived in 0.27.0.
+- Floor `>=0.29.0` for `jennifer` and `jennifer-tiny`: declared return
+  types arrived in 0.29.0, `strings.replicate` in 0.27.0.
 - `json`'s pointer accessors (`typeOf` reporting `"missing"`, structural
   `==` on values, `len` counting code points) and `regex` on RE2.
 - The work budget as kind `"limit"` follows `jennifer`'s M28.54 and the
