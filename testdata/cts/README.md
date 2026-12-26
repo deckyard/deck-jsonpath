@@ -1,5 +1,3 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
-
 # JSONPath Compliance Test Suite (vendored)
 
 `cts.json`, `LICENSE` and `NOTICE` from
