@@ -224,6 +224,19 @@ func testWorkIsCountedPerFind() {
     testing.assertEqual(len(query($short, "$..[?@..[?@..*]]")), 17);
 }
 
+func testADescentCountsTheChildrenItLooksAt() {
+    # One array visited, its 4 scalars looked at, one name selector on it.
+    def flat as json.Value init json.decode("[1,2,3,4]");
+    testing.assertEqual(limited($flat, "$..a", 6), "");
+    testing.assertTrue(strings.contains(limited($flat, "$..a", 5), "more than 5 nodes"));
+    # Nested arrays wide in scalars: few containers, many looks.
+    def level as string init "[" + strings.replicate("1,", 100);
+    def deep as json.Value init json.decode(strings.replicate($level, 20) + "0" +
+        strings.replicate("]", 20));
+    testing.assertEqual(limited($deep, "$..[-1]", 2100), "");
+    testing.assertTrue(strings.contains(limited($deep, "$..[-1]..[-1]", 10000), "more than"));
+}
+
 func testWorkIsCheckedBeforeItIsDone() {
     def wide as list of json.Value init [];
     def i as int init 0;

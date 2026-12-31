@@ -14,11 +14,12 @@ export def const MAX_NESTING as int init 64;
 /**
  * The default `Path.maxNodes`: the most nodes of work one run of a query may
  * do. Every node a selector produces, every child a filter tests, every
- * container a descendant segment visits, every name or index selector per
- * input node and every step of a singular query in a filter counts, inside
- * filter subqueries too. At 10 to 25 µs per node this is 10 to 25 s.
+ * container a descendant segment visits and every child it looks at there,
+ * every name or index selector per input node and every step of a singular
+ * query in a filter counts, inside filter subqueries too. A child looked at
+ * takes about 3 µs, any other node 10 to 25 µs, so this is at most 20 to 50 s.
  */
-export def const MAX_NODES as int init 1000000;
+export def const MAX_NODES as int init 2000000;
 
 /** The largest index or slice bound RFC 9535 allows, 2^53 - 1. */
 export def const MAX_INDEX as int init 9007199254740991;

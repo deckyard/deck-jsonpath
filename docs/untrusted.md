@@ -9,10 +9,10 @@ is cost time and memory. The deck bounds both.
   On `jennifer-tiny` the interpreter's call-depth limit stops a query after a
   few levels, with kind `"limit"`.
 - **Work.** One run of a query may do at most `Path.maxNodes` nodes of
-  work, `MAX_NODES` (1,000,000) by default. Every node a selector produces
+  work, `MAX_NODES` (2,000,000) by default. Every node a selector produces
   counts, every child a filter tests, every container a descendant segment
-  visits, every name or index selector per input node and every step of a
-  singular query in a filter, inside filter subqueries too. The count is
+  visits and every child it looks at there, scalars too, every name or index
+  selector per input node and every step of a singular query in a filter, inside filter subqueries too. The count is
   checked before the work is done: `$[*,*,*,...]` fails before it builds the
   nodes, and nested descendant filters (`$..[?@..[?@..*]]`, whose cost grows
   with the cube of the document depth) fail once their total passes the

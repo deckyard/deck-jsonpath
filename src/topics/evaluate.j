@@ -358,12 +358,13 @@ func applySegment(
         # A copy: passing $w.out[$i] beside $w would copy all of $w.
         def loc as Loc init $w.out[$i];
         if ($descendant) {
-            def ds as list of Loc init descendants(
+            def walk as Walk init descendants(
                 $loc,
                 $track,
                 $path.maxNodes - $w.used,
                 $path.maxNodes);
-            $w.used = $w.used + len($ds);
+            def ds as list of Loc init $walk.found;
+            $w.used = $w.used + $walk.work;
             $w = spend($w, len($ds) * $fixed, $path.maxNodes);
             for (def d in $ds) {
                 $w = applySelectors($path, $seg, $d, $root, $track, $w);
@@ -632,16 +633,28 @@ func children(path as Path, loc as Loc, track as int, w as Work) {
 }
 
 /**
+ * What a descendant walk found, and its cost.
+ *
+ * @field found {list of Loc} the node and its container descendants
+ * @field work {int} the containers visited plus the children looked at
+ */
+def struct Walk {
+    found as list of Loc,
+    work as int
+};
+
+/**
  * A node and all its descendants that are arrays or objects, each before its
  * own descendants, children in order. Scalars are left out: no selector
  * selects anything from them. Walks with a stack, so a deep document does
- * not reach the call depth limit.
+ * not reach the call depth limit. Finding the containers looks at every
+ * child, scalars too, so each child counts as work, before it is looked at.
  *
  * @param loc {Loc} the node
  * @param track {int} what to build
- * @param room {int} the most nodes to visit, visited and queued together
+ * @param room {int} the most work left
  * @param limit {int} `Path.maxNodes`, for the error
- * @return {list of Loc} the node and its container descendants
+ * @return {Walk} the node and its container descendants, with the work done
  * @throws {Error} kind `"limit"` past `room`
  */
 func descendants(loc as Loc, track as int, room as int, limit as int) {
@@ -649,13 +662,23 @@ func descendants(loc as Loc, track as int, room as int, limit as int) {
         overLimit($limit);
     }
     def out as list of Loc init [];
+    def looked as int init 0;
     def stack as list of Loc init [$loc];
     def top as int init 1;
     while ($top > 0) {
         $top = $top - 1;
-        $out[] = $stack[$top];
-        def kids as list of Loc init containerChildren($out[len($out) - 1], $track);
-        if (len($out) + $top + len($kids) > $room) {
+        def at as Loc init $stack[$top];
+        $out[] = $at;
+        def type as string init json.typeOf($at.value);
+        if ($type == "list" or $type == "map") {
+            $looked = $looked + json.length($at.value);
+        }
+        # every queued container was looked at, and is visited too
+        if (len($out) + $top + $looked > $room) {
+            overLimit($limit);
+        }
+        def kids as list of Loc init containerChildren($at, $track);
+        if (len($out) + $top + len($kids) + $looked > $room) {
             overLimit($limit);
         }
         def k as int init len($kids) - 1;
@@ -669,7 +692,7 @@ func descendants(loc as Loc, track as int, room as int, limit as int) {
             $k = $k - 1;
         }
     }
-    return $out;
+    return Walk{found: $out, work: len($out) + $looked};
 }
 
 /**

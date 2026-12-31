@@ -86,11 +86,13 @@ queries](untrusted.md) has the figures).
   comes first: the recursive parser runs out of it after a few levels of
   nesting, and `compile` fails with kind `"limit"`. Ordinary queries nest two
   or three levels and compile there.
-- One work budget per run, `Path.maxNodes` (`MAX_NODES`, 1,000,000, by
+- One work budget per run, `Path.maxNodes` (`MAX_NODES`, 2,000,000, by
   default): every node produced, every child a filter tests, every container
-  a descendant segment visits, every name or index selector per input node,
-  and every step of a singular query in a filter, subqueries included. It is
-  checked before the work is done. A per-segment limit was not enough:
+  a descendant segment visits and every child it looks at there (scalars too:
+  nested containers wide in scalars cost far more looks than visits), every
+  name or index selector per input node, and every step of a singular query
+  in a filter, subqueries included. It is checked before the work is done. A
+  per-segment limit was not enough:
   nested descendant filters grow with the cube of the document depth. Only
   `compile` plus a lowered `maxNodes` plus `find` applies a smaller budget;
   `query`, `paths` and `normalizedPaths` use the default.

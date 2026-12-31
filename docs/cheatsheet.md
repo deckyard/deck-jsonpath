@@ -13,7 +13,7 @@ import "@deckyard/jsonpath/" as jsonpath;
 |---|---|---|
 | `ERROR_KIND` | `"jsonpath"` | the `kind` of every error the deck throws, except a reached limit (`"limit"`) |
 | `MAX_NESTING` | `64` | how deep parentheses, filters and calls may nest |
-| `MAX_NODES` | `1000000` | the default `Path.maxNodes`, the work one run of a query may do |
+| `MAX_NODES` | `2000000` | the default `Path.maxNodes`, the work one run of a query may do |
 | `MAX_INDEX` | `9007199254740991` | the largest index or slice bound, 2^53 - 1 |
 
 ## Types
